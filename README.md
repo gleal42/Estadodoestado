@@ -3,9 +3,46 @@ Insights do parlamento
 
 EstadoDoEstado is a project for exploring the Portuguese parliament with AI, built to practise and show AI engineering skills: RAG, LLM agents and workflows, prompt optimisation, tracing, and evals that run in CI alongside the tests.
 
-The tools it aims to use are LangGraph, DSPy and MLflow.
+**Status:** the first feature works from the command line. There is no website yet.
 
-**Status:** planning. Nothing is built yet.
+## What it does now
+
+It downloads a past plenary session, splits it by speaker, and summarises it. Every statement in the summary carries a quote from the transcript. Code checks that the quote is really there and removes the statement if it isn't. Party positions in votes are read from the official result sentence, never from the model.
+
+```mermaid
+flowchart LR
+    A[Download pages] --> B[Split by speaker] --> C[Draft summary<br>LLM] --> D[Check quotes<br>and votes]
+```
+
+| Tool | Its job here |
+|---|---|
+| [Temporal](https://docs.temporal.io/develop/python) | Runs the four steps, retries failures, and resumes after a crash |
+| Gemini, through the OpenAI-compatible API | Writes the draft. The provider is [configuration](src/estadodoestado/llm.py) |
+| [MLflow](https://mlflow.org/docs/latest/genai/) | Records every model call, and the eval results |
+| Pydantic | Defines the shape of the answer the model must give |
+
+LangGraph and DSPy come next: LangGraph to correct statements that fail the check, and DSPy to tune the prompt against the evals.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/), the [Temporal CLI](https://docs.temporal.io/cli) and a [Gemini API key](https://aistudio.google.com/apikey). The free tier is enough for development. Google's [terms](https://ai.google.dev/gemini-api/terms) require the paid tier for an app offered to users in the EEA.
+
+```sh
+uv sync
+temporal server start-dev                      # terminal 1, then open http://localhost:8233
+GEMINI_API_KEY=... uv run estadodoestado worker    # terminal 2
+uv run estadodoestado summarise 17/02/021/2026-11-24   # terminal 3
+```
+
+The session is the last part of its address on [debates.parlamento.pt](https://debates.parlamento.pt/catalogo/r3/dar/01), and a full link works too. Downloading takes a few minutes, because the site asks for two seconds between pages. Transcripts and summaries go to `data/`, which stays out of git. Layouts from the 2000s and earlier aren't supported yet.
+
+To see the model calls: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`
+
+## Tests, evals and traceability
+
+- **Tests** (`uv run pytest`) check the code, with a fake model. They run on every pull request.
+- **Evals** (`uv run python -m evals.plenary_summary.run`) check the answers of the real model on [short excerpts](evals/plenary_summary/cases), and fail when a score is too low. They run when the prompt, the model code or the evals change.
+- **Traceability** (`uv run python -m tools.traceability`): [features.toml](features.toml) lists each feature and its acceptance criteria. CI fails when a feature has no code, or a criterion has no test or eval.
 
 ## Planned features
 

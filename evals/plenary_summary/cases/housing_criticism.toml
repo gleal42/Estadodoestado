@@ -1,0 +1,23 @@
+title = "One party criticises the Government; claims must be attributed, not stated as fact"
+source = "https://debates.parlamento.pt/catalogo/r3/dar/01/15/02/004/2023-09-21/9"
+excerpt = """
+O Sr. Rui Rocha (IL): — Mas comecemos, Srs. Deputados, pelo princípio, pelas promessas de António
+Costa. Vamos a 2017: a primeira promessa de António Costa — e oiçam bem, porque vale a pena ver aquilo que foi
+prometido e o que foi depois executado — foi investir 1400 milhões de euros para construir 7500 casas de utilização acessível. Concretizado até hoje, quando estamos a falar, temos o extraordinário número de zero habitações.
+O segundo exemplo é de 2018: António Costa, a propósito do pacote Nova Geração de Políticas de Habitação, prometia acabar, até ao aniversário do 25 de Abril que celebraremos no próximo ano, com todas as situações de carência habitacional em Portugal. Faltam cinco meses para o 25 de Abril, Srs. Deputados, e todos sabemos o que vai acontecer.
+O terceiro exemplo é também de 2018: dizia o Governo que, entre 2019 e 2022, seriam disponibilizadas 12 000 novas camas em residências universitárias. Estamos em 2023, concluímos já o ano de 2022 e, nessa altura, o número de camas que existia era exatamente igual ao de 2018.
+E, Srs. Deputados, não serão as camas que vão disponibilizar na Anadia que vão mudar esta situação.  Aplausos da IL.  Mas António Costa não se ficou pelas promessas, António Costa também aprovou, e quer aprovar agora
+novamente, o pacote Mais Habitação. E com isso conseguiu já, ainda antes da entrada em vigor desse pacote, perturbar gravemente as soluções que existem no mercado,…
+O Sr. Rui Tavares (L): — Soluções de mercado?!  A Sr.ª Mariana Mortágua (BE): — Ah, pois, o mercado…!  O Sr. Rui Rocha (IL): — … quer em termos de arrendamento quer em termos de construção de novo
+edificado. Portanto, temos um caso extraordinário, que é: ainda antes de um pacote legislativo entrar em vigor, as
+soluções que existem para as pessoas, que já eram difíceis, estão ainda mais perturbadas. É por isso que a Iniciativa Liberal apresentou, há 15 dias, o programa Habitação Agora.
+"""
+
+key_facts = [
+  "Rui Rocha (IL) afirmou que das 7500 casas prometidas em 2017, com 1400 milhões de euros, nenhuma foi concretizada",
+  "Rui Rocha (IL) recordou a promessa de 2018 de acabar com as situações de carência habitacional até ao 25 de Abril do ano seguinte",
+  "Rui Rocha (IL) afirmou que as 12 000 camas em residências universitárias prometidas para 2019 a 2022 não foram criadas",
+  "Rui Rocha (IL) defendeu que o pacote Mais Habitação perturbou o mercado ainda antes de entrar em vigor",
+  "A Iniciativa Liberal apresentou o programa Habitação Agora",
+]
+votes = []

@@ -1,0 +1,56 @@
+name: Evals
+
+# These call a real model and use up its free daily limit, so they run only when
+# something that affects the answers changes, or by hand.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/evals.yml
+      - evals/**
+      - src/estadodoestado/grounding.py
+      - src/estadodoestado/llm.py
+      - src/estadodoestado/models.py
+      - src/estadodoestado/parsing.py
+      - src/estadodoestado/prompts/**
+      - src/estadodoestado/summary.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces a run that is still going.
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plenary-summary:
+    # GitHub doesn't give secrets to pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # To change provider, add these in the repository's settings.
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      SUMMARY_MODEL: ${{ vars.SUMMARY_MODEL }}
+      JUDGE_MODEL: ${{ vars.JUDGE_MODEL }}
+      MLFLOW_DISABLE_TELEMETRY: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run python -m evals.plenary_summary.run
+      - if: always()
+        run: cat eval-report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mlflow
+          path: |
+            mlflow.db
+            eval-report.md
+          retention-days: 30

@@ -1,0 +1,48 @@
+title = "Five amendments are voted in a row, all rejected with different line-ups"
+source = "https://debates.parlamento.pt/catalogo/r3/dar/01/17/02/021/2026-11-24/31"
+excerpt = """
+O Sr. Presidente: — Então, vou repetir. Falta esta votação e arrumamos já. Portanto, vamos votar a proposta 2062-C, da IL, de aditamento de um n.º 26 ao artigo 72.º do Código do IRS.  Submetida à votação, foi rejeitada, com os votos contra do PSD, do PS, do L, do PCP, do CDS-PP e do BE,
+os votos a favor do CH e da IL e as abstenções do PAN e do JPP.  Passamos a votar a proposta 2025-C, do PS, de aditamento de um artigo 114.º-A — Garantia de
+financiamento de investimentos retirados ou redimensionados do PRR.  Submetida à votação, foi rejeitada, com os votos contra do PSD, da IL e do CDS-PP, os votos a favor do PS,
+do L, do PCP, do BE, do PAN e do JPP e a abstenção do CH.  Vamos passar à votação da proposta 1835-C, do PAN, que adita um artigo 120.º-A — Execução do plano de
+ação para as doenças raras 2025-2030.  Submetida à votação, foi rejeitada, com os votos contra do PSD e do CDS-PP, os votos a favor do CH, da IL,
+do L, do PCP, do BE, do PAN e do JPP e a abstenção do PS.  Segue-se a votação da proposta 45-C, do Livre, que adita um artigo 122.º-A — Passe de Mobilidade Nacional.  Submetida à votação, foi rejeitada, com os votos contra do PSD, da IL e do CDS-PP, os votos a favor do L,
+do PCP, do BE, do PAN e do JPP e as abstenções do CH e do PS.  Votamos agora a proposta 1131-C, do JPP, que adita um artigo 122.º-E — Pagamento direto do mecanismo
+de continuidade territorial nas ligações aéreas.  Submetida à votação, foi rejeitada, com os votos contra do PSD e do CDS-PP, os votos a favor do CH, do L,
+do PCP, do BE, do PAN e do JPP e as abstenções do PS e da IL.
+"""
+
+[[votes]]
+proposal = "2062-C"
+outcome = "rejected"
+in_favour = ["CH", "IL"]
+against = ["PSD", "PS", "L", "PCP", "CDS-PP", "BE"]
+abstained = ["PAN", "JPP"]
+
+[[votes]]
+proposal = "2025-C"
+outcome = "rejected"
+in_favour = ["PS", "L", "PCP", "BE", "PAN", "JPP"]
+against = ["PSD", "IL", "CDS-PP"]
+abstained = ["CH"]
+
+[[votes]]
+proposal = "1835-C"
+outcome = "rejected"
+in_favour = ["CH", "IL", "L", "PCP", "BE", "PAN", "JPP"]
+against = ["PSD", "CDS-PP"]
+abstained = ["PS"]
+
+[[votes]]
+proposal = "45-C"
+outcome = "rejected"
+in_favour = ["L", "PCP", "BE", "PAN", "JPP"]
+against = ["PSD", "IL", "CDS-PP"]
+abstained = ["CH", "PS"]
+
+[[votes]]
+proposal = "1131-C"
+outcome = "rejected"
+in_favour = ["CH", "L", "PCP", "BE", "PAN", "JPP"]
+against = ["PSD", "CDS-PP"]
+abstained = ["PS", "IL"]
