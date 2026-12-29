@@ -13,9 +13,6 @@ from estadodoestado import llm, parsing, source, summary
 from estadodoestado.models import SessionRef
 from estadodoestado.store import Store
 
-# The site's robots.txt asks for this pause between requests.
-SECONDS_BETWEEN_DOWNLOADS = 2
-
 
 class Activities:
     def __init__(
@@ -23,7 +20,7 @@ class Activities:
         store: Store,
         http: httpx.Client,
         ask: summary.Ask = llm.ask,
-        pause: float = SECONDS_BETWEEN_DOWNLOADS,
+        pause: float = source.SECONDS_BETWEEN_REQUESTS,
     ):
         self.store = store
         self.http = http

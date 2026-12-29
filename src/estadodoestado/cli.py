@@ -14,12 +14,14 @@ from temporalio.client import Client
 from temporalio.common import WorkflowIDConflictPolicy
 from temporalio.contrib.pydantic import pydantic_data_converter
 
-from estadodoestado import tracing
+from estadodoestado import source, tracing
 from estadodoestado.activities import Activities
 from estadodoestado.models import SessionRef
 from estadodoestado.store import Store
 from estadodoestado.worker import workers
 from estadodoestado.workflow import TASK_QUEUE, PlenarySummaryWorkflow
+
+SESSION_HELP = "for example 17/02/021/2026-11-24, or a link; the latest published if left out"
 
 
 async def connect() -> Client:
@@ -49,6 +51,11 @@ async def start(ref: SessionRef, summarise: bool) -> None:
     print(await handle.result() or "Downloaded and split.")
 
 
+def latest() -> SessionRef:
+    with httpx.Client(timeout=30) as http:
+        return source.find_latest(http)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="estadodoestado")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -58,7 +65,7 @@ def main() -> None:
         ("summarise", "download a session, then summarise it"),
     ):
         command = commands.add_parser(name, help=text)
-        command.add_argument("session", type=SessionRef.parse, help="17/02/021/2026-11-24, or link")
+        command.add_argument("session", type=SessionRef.parse, nargs="?", help=SESSION_HELP)
     args = parser.parse_args()
     if args.command == "worker":
         try:
@@ -66,4 +73,4 @@ def main() -> None:
         except KeyboardInterrupt:
             pass
     else:
-        asyncio.run(start(args.session, summarise=args.command == "summarise"))
+        asyncio.run(start(args.session or latest(), summarise=args.command == "summarise"))

@@ -7,6 +7,7 @@ from estadodoestado.source import (
     PageNotFound,
     UnexpectedPage,
     download_page,
+    find_latest,
     read_page,
 )
 
@@ -47,6 +48,23 @@ def test_a_refusal_is_not_a_temporary_error(status, error):
     transport = httpx.MockTransport(lambda _: httpx.Response(status))
     with httpx.Client(transport=transport) as client, pytest.raises(error):
         download_page(REF, 999, client)
+
+
+def test_finds_the_latest_published_session(monkeypatch):
+    monkeypatch.setattr("estadodoestado.source.time.sleep", lambda _: None)
+    root = "/catalogo/r3/dar/01"
+    listings = {
+        root: ["/16", "/17", "/17/02/022/2026-11-25/3"],
+        f"{root}/17": ["/17/01", "/17/02"],
+        f"{root}/17/02": ["/17/02/021/2026-11-24", "/17/02/022/2026-11-25"],
+    }
+
+    def site(request: httpx.Request) -> httpx.Response:
+        links = [f'<a href="{root}{path}">x</a>' for path in listings[request.url.path]]
+        return httpx.Response(200, text="".join(links))
+
+    with httpx.Client(transport=httpx.MockTransport(site)) as client:
+        assert find_latest(client) == SessionRef.parse("17/02/022/2026-11-25")
 
 
 def test_a_page_without_transcript_is_an_error():

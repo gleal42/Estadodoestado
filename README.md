@@ -31,10 +31,10 @@ You need [uv](https://docs.astral.sh/uv/), the [Temporal CLI](https://docs.tempo
 uv sync
 temporal server start-dev                      # terminal 1, then open http://localhost:8233
 GEMINI_API_KEY=... uv run estadodoestado worker    # terminal 2
-uv run estadodoestado summarise 17/02/021/2026-11-24   # terminal 3
+uv run estadodoestado summarise                # terminal 3
 ```
 
-The session is the last part of its address on [debates.parlamento.pt](https://debates.parlamento.pt/catalogo/r3/dar/01), and a full link works too. Downloading takes a few minutes, because the site asks for two seconds between pages. Transcripts and summaries go to `data/`, which stays out of git. Layouts from the 2000s and earlier aren't supported yet.
+This takes the latest session with a published transcript, which is usually a few weeks old. For another one, add its link from [debates.parlamento.pt](https://debates.parlamento.pt/catalogo/r3/dar/01), or the last part of it, such as `17/02/021/2026-11-24`. Downloading takes a few minutes, because the site asks for two seconds between pages. Transcripts and summaries go to `data/`, which stays out of git. Layouts from the 2000s and earlier aren't supported yet.
 
 To see the model calls: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`
 
