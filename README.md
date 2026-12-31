@@ -7,21 +7,21 @@ EstadoDoEstado is a project for exploring the Portuguese parliament with AI, bui
 
 ## What it does now
 
-It downloads a past plenary session, splits it by speaker, and summarises it. Every statement in the summary carries a quote from the transcript. Code checks that the quote is really there and removes the statement if it isn't. Party positions in votes are read from the official result sentence, never from the model, and the proposal must be the one announced just before that sentence.
+It downloads a past plenary session, splits it by speaker, and summarises it. Every statement in the summary carries a quote from the transcript. Code checks that the quote is really there. If it isn't, the model gets one chance to copy it correctly, and then the statement is removed. Party positions in votes are read from the official result sentence, never from the model, and the proposal must be the one announced just before that sentence.
 
 ```mermaid
 flowchart LR
-    A[Download pages] --> B[Split by speaker] --> C[Draft summary<br>LLM] --> D[Check quotes<br>and votes]
+    A[Download pages] --> B[Split by speaker] --> C[Draft summary<br>LLM] --> D[Correct misquotes<br>LLM, only if needed] --> E[Check quotes<br>and votes]
 ```
 
 | Tool | Its job here |
 |---|---|
-| [Temporal](https://docs.temporal.io/develop/python) | Runs the four steps, retries failures, and resumes after a crash |
-| Gemini, through the OpenAI-compatible API | Writes the draft. The provider is [configuration](src/estadodoestado/llm.py) |
+| [Temporal](https://docs.temporal.io/develop/python) | Runs the five steps, retries failures, and resumes after a crash |
+| Gemini, through the OpenAI-compatible API | Writes the draft and corrects its misquotes. The provider is [configuration](src/estadodoestado/llm.py) |
 | [MLflow](https://mlflow.org/docs/latest/genai/) | Records every model call, and the eval results |
 | Pydantic | Defines the shape of the answer the model must give |
 
-LangGraph and DSPy come next: LangGraph to correct statements that fail the check, and DSPy to tune the prompt against the evals.
+LangGraph and DSPy come next: LangGraph to correct statements that say more than their quotes, and DSPy to tune the prompt against the evals.
 
 ## Run it
 

@@ -47,7 +47,7 @@ class Judgement(BaseModel):
 @covers("PLN-002.1")
 @scorer
 def grounded(outputs) -> float:
-    """Share of the draft that survived the check for verbatim quotes."""
+    """Share of the draft that survived the check for verbatim quotes, after one correction."""
     summary = Summary.model_validate(outputs["summary"])
     kept = sum(len(topic.statements) for topic in summary.topics) + len(summary.decisions)
     drafted = kept + len(summary.removed)

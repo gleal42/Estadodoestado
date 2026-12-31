@@ -1,4 +1,4 @@
-"""The durable outer process: download, split, draft, check.
+"""The durable outer process: download, split, draft, correct, check.
 
 Temporal records each finished step. If the worker stops, or a step fails and is
 retried, work continues from there: saved pages aren't fetched again, and a
@@ -64,12 +64,8 @@ class PlenarySummaryWorkflow:
         await self._local(Activities.split_session, args=[ref, total])
         if not summarise:
             return ""
-        await workflow.execute_activity_method(
-            Activities.draft_summary,
-            ref,
-            start_to_close_timeout=timedelta(minutes=20),
-            retry_policy=MODEL_RETRIES,
-        )
+        await self._model(Activities.draft_summary, ref)
+        await self._model(Activities.correct_quotes, ref)
         return await self._local(Activities.check_summary, args=[ref])
 
     async def _download(self, ref: SessionRef, number: int) -> int:
@@ -79,6 +75,14 @@ class PlenarySummaryWorkflow:
             task_queue=DOWNLOAD_QUEUE,
             start_to_close_timeout=timedelta(minutes=1),
             retry_policy=DOWNLOAD_RETRIES,
+        )
+
+    async def _model(self, method, ref: SessionRef) -> None:
+        await workflow.execute_activity_method(
+            method,
+            ref,
+            start_to_close_timeout=timedelta(minutes=20),
+            retry_policy=MODEL_RETRIES,
         )
 
     async def _local(self, method, args: list):

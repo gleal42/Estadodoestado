@@ -72,6 +72,17 @@ def verify(draft: DraftSummary, speeches: list[Speech]) -> Summary:
     return Summary(topics=topics, decisions=decisions, removed=removed)
 
 
+def misquotes(draft: DraftSummary, speeches: list[Speech]) -> list[tuple[str, Evidence]]:
+    """Each quote that isn't in the speech it names, with the claim it was given for.
+
+    Leaves out quotes from speeches that don't exist, which can't be looked up.
+    """
+    by_id = {speech.id: _plain(speech.text) for speech in speeches}
+    claims = [(s.text, e) for topic in draft.topics for s in topic.statements for e in s.evidence]
+    claims += [(decision.subject, decision.evidence) for decision in draft.decisions]
+    return [(text, e) for text, e in claims if e.speech_id in by_id and not is_quoted(e, by_id)]
+
+
 def is_quoted(evidence: Evidence, plain_text_by_id: dict[str, str]) -> bool:
     quote = _plain(evidence.quote)
     return len(quote) >= MIN_QUOTE_CHARS and quote in plain_text_by_id.get(evidence.speech_id, "")

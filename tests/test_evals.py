@@ -5,7 +5,7 @@ import re
 import pytest
 
 from estadodoestado.llm import Answer
-from estadodoestado.models import Decision, DraftSummary, Evidence, Statement, Topic
+from estadodoestado.models import Corrections, Decision, DraftSummary, Evidence, Statement, Topic
 from evals.plenary_summary.run import CASES, evaluate, load_case, read_speeches
 from evals.plenary_summary.scorers import Judgement, Verdict
 
@@ -30,6 +30,8 @@ class Model:
                 ),
                 "judge",
             )
+        if schema is Corrections:
+            return Answer(Corrections(quotes=[]), "fake")
         if self.mistake == "crash":
             raise RuntimeError("network down")
         return Answer(self.summarise(user), "fake")

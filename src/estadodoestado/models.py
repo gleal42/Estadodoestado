@@ -92,6 +92,15 @@ class DraftSummary(BaseModel):
     decisions: list[Decision]
 
 
+class CorrectedQuote(BaseModel):
+    number: int = Field(description="The number of the item")
+    quote: str = Field(description="One contiguous passage copied exactly from the item's speech")
+
+
+class Corrections(BaseModel):
+    quotes: list[CorrectedQuote]
+
+
 class DraftAnswer(BaseModel):
     draft: DraftSummary
     model: str

@@ -60,6 +60,11 @@ class Activities:
         self.store.save_draft(ref, summary.draft(self.store.session(ref).speeches, self.ask))
 
     @activity.defn
+    def correct_quotes(self, ref: SessionRef) -> None:
+        speeches = self.store.session(ref).speeches
+        self.store.save_draft(ref, summary.correct(self.store.draft(ref), speeches, self.ask))
+
+    @activity.defn
     def check_summary(self, ref: SessionRef) -> str:
         speeches = self.store.session(ref).speeches
         path = self.store.save_summary(ref, summary.check(self.store.draft(ref), speeches))

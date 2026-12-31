@@ -16,7 +16,15 @@ from temporalio.testing import WorkflowEnvironment
 
 from estadodoestado.activities import Activities
 from estadodoestado.llm import Answer, NoUsableAnswer
-from estadodoestado.models import DraftSummary, Evidence, SessionRef, Statement, Topic
+from estadodoestado.models import (
+    CorrectedQuote,
+    Corrections,
+    DraftSummary,
+    Evidence,
+    SessionRef,
+    Statement,
+    Topic,
+)
 from estadodoestado.store import Store
 from estadodoestado.worker import workers
 from estadodoestado.workflow import TASK_QUEUE, PlenarySummaryWorkflow
@@ -47,11 +55,19 @@ class Site:
 
 
 class Model:
-    def __init__(self, *errors: Exception):
-        self.errors = list(errors)
-        self.calls = 0
+    """Drafts a good and a misquoted statement. `correction` is its second try at the quote."""
 
-    def __call__(self, **_) -> Answer[DraftSummary]:
+    def __init__(self, *errors: Exception, correction: str = "O Orçamento é péssimo"):
+        self.errors = list(errors)
+        self.correction = correction
+        self.calls = 0
+        self.corrections = 0
+
+    def __call__(self, *, schema: type, **_) -> Answer:
+        if schema is Corrections:
+            self.corrections += 1
+            quote = CorrectedQuote(number=1, quote=self.correction)
+            return Answer(value=Corrections(quotes=[quote]), model="fake")
         self.calls += 1
         if self.errors:
             raise self.errors.pop(0)
@@ -94,6 +110,16 @@ async def test_retries_downloads_then_saves_only_supported_statements(temporal, 
     assert path.endswith("summary.json")
     assert '"text": "Boa"' in saved
     assert '"removed": [\n    "Má"\n  ]' in saved
+
+
+@pytest.mark.covers("PLN-002.1")
+async def test_a_corrected_quote_saves_its_statement(temporal, tmp_path):
+    model = Model(correction=QUOTE)
+    await run(temporal, Store(tmp_path), Site(), model)
+    saved = (tmp_path / REF.key / "summary.json").read_text("utf-8")
+    assert '"text": "Má"' in saved
+    assert '"removed": []' in saved
+    assert (model.calls, model.corrections) == (1, 1)
 
 
 @pytest.mark.covers("PLN-001.2")
@@ -150,6 +176,7 @@ async def test_each_step_is_logged(temporal, tmp_path, caplog):
         f"{REF.key}: saved page 3 of 3",
         f"{REF.key}: split into 3 speeches",
         "Asking the model to summarise 3 speeches",
+        "Asking the model to correct 1 quotes",
         "Removed for lack of evidence: Má",
         "Kept 1 statements and 0 votes, removed 1",
         f"{REF.key}: summary saved in {path}",

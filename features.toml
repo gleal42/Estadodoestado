@@ -24,7 +24,7 @@ verified_by = ["test"]
 title = "Summarise a past plenary session, with evidence for every statement"
 
 [PLN-002.criteria.1]
-text = "Every statement shown has a verbatim quote from the transcript; others are removed"
+text = "Every statement shown has a verbatim quote from the transcript; the model gets one chance to correct a misquote, and what still doesn't match is removed"
 verified_by = ["test", "eval"]
 
 [PLN-002.criteria.2]

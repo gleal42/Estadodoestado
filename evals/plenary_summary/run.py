@@ -2,7 +2,8 @@
 
     uv run python -m evals.plenary_summary.run
 
-Makes one model call per case, and one more per case with key facts.
+Makes one model call per case, one more per case with key facts, and one more when a quote
+has to be corrected.
 Results are kept in MLflow; browse them with
 `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 """

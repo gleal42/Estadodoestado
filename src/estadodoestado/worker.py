@@ -23,6 +23,7 @@ def workers(client: Client, activities: Activities, pool: ThreadPoolExecutor) ->
                 activities.missing_pages,
                 activities.split_session,
                 activities.draft_summary,
+                activities.correct_quotes,
                 activities.check_summary,
             ],
             activity_executor=pool,
