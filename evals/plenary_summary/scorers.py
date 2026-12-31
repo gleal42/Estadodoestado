@@ -1,6 +1,6 @@
 """How a summary is scored. Every score is between 0 and 1.
 
-Code scores whatever code can decide. A second model judges the rest: whether the key
+Code scores whatever code can decide. A model judges the rest: whether the key
 facts are there, and whether each quote really supports its statement.
 """
 
@@ -15,8 +15,9 @@ from estadodoestado import llm
 from estadodoestado.models import Summary
 from evals.covers import covers
 
-# A stronger model than the one it judges. It also has a free daily limit of its own.
-JUDGE_MODEL = os.environ.get("JUDGE_MODEL") or "gemini-3.8-flash"
+# The same model as the summary's, so it can miss mistakes it makes itself. The stronger
+# gemini-3.8-flash was too often overloaded on the free tier to run in CI.
+JUDGE_MODEL = os.environ.get("JUDGE_MODEL") or "gemini-3.5-flash-lite"
 # Seconds. MLflow gives up after 300 by default, and the free tier can be slower than that.
 JUDGE_TIMEOUT = 600
 JUDGE_PROMPT = """\
