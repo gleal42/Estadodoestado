@@ -7,7 +7,7 @@ EstadoDoEstado is a project for exploring the Portuguese parliament with AI, bui
 
 ## What it does now
 
-It downloads a past plenary session, splits it by speaker, and summarises it. Every statement in the summary carries a quote from the transcript. Code checks that the quote is really there and removes the statement if it isn't. Party positions in votes are read from the official result sentence, never from the model.
+It downloads a past plenary session, splits it by speaker, and summarises it. Every statement in the summary carries a quote from the transcript. Code checks that the quote is really there and removes the statement if it isn't. Party positions in votes are read from the official result sentence, never from the model, and the proposal must be the one announced just before that sentence.
 
 ```mermaid
 flowchart LR

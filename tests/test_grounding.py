@@ -91,3 +91,63 @@ def test_vote_sentence_variants(sentence, in_favour, against, abstained):
 @pytest.mark.covers("PLN-002.2")
 def test_a_show_of_hands_without_a_result_is_not_a_vote():
     assert read_vote("Levantaram-se o CH, a IL, o L, o PCP, o BE e o PAN.") is None
+
+
+def result(party: str) -> str:
+    return f"Submetida à votação, foi rejeitada, com os votos contra do {party}."
+
+
+VOTES = Speech(
+    id="s1",
+    speaker="Presidente",
+    party=None,
+    page=34,
+    url="u",
+    text=f"Vamos votar a proposta 2025-C, do PS. {result('PSD')} "
+    f"Votamos agora a proposta 45-C, do Livre — Passe de Mobilidade Nacional. {result('CH')} "
+    f"Segue-se a proposta 1013-C, do Chega. {result('CH')} "
+    f"Votamos a alínea a) do artigo 136.º. {result('PS')} "
+    f"Vamos votar a alínea b) do mesmo artigo. {result('PCP')} "
+    f"Vamos votar o corpo do artigo 135.º, que altera o Decreto-Lei n.º 37-A/2025. {result('BE')} "
+    f"Vamos votar a proposta, apresentada pela IL, de aditamento de um artigo 6.º. {result('L')}",
+)
+
+
+@pytest.mark.covers("PLN-002.2")
+@pytest.mark.parametrize(
+    ("subject", "party", "kept"),
+    [
+        ("Proposta 2025-C, do PS", "PSD", True),
+        ("Proposta 2025-C, do PS", "CH", False),
+        ("Passe de Mobilidade Nacional", "CH", False),
+        ("Proposta 45-C, do Livre", "CH", True),
+        ("Proposta 1013-C, do Chega", "CH", True),
+        ("Alínea b) do artigo 136.º", "PCP", True),
+        ("Alínea b) do artigo 136.º", "PS", False),
+        ("Corpo do artigo 135.º (Decreto-Lei n.º 37-A/2025)", "BE", True),
+        ("Corpo do artigo 135.º", "PCP", False),
+        ("Proposta 2025-C, do PS", "PCP", False),
+        ("Aditamento de um artigo 6.º, proposto pela IL", "L", True),
+        ("Aditamento de um artigo 7.º, proposto pela IL", "L", False),
+    ],
+    ids=[
+        "right proposal",
+        "result of another proposal",
+        "number left out",
+        "same result as the next vote",
+        "same result as the previous vote",
+        "right part of an article",
+        "result of another part",
+        "a law is not a proposal",
+        "result of a part, not the article",
+        "result of a vote without a number",
+        "right article",
+        "result of another article",
+    ],
+)
+def test_a_result_belongs_to_the_proposal_announced_before_it(subject, party, kept):
+    evidence = Evidence(speech_id="s1", quote=result(party))
+    decision = Decision(subject=subject, evidence=evidence)
+    summary = verify(DraftSummary(topics=[], decisions=[decision]), [VOTES])
+    assert [d.subject for d in summary.decisions] == [subject] * kept
+    assert summary.removed == [subject] * (not kept)

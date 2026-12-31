@@ -2,6 +2,7 @@
 
 A statement stays only if each of its quotes is really in the speech it names. Party
 positions are never taken from the model: they are read from the quoted vote sentence.
+That sentence doesn't say what was voted on, so the announcement before it is checked too.
 This doesn't prove that a quote supports the statement; the evals judge that.
 
 Feature: PLN-002
@@ -28,9 +29,18 @@ POSITION = re.compile(
 )
 PARTY = re.compile(r"\bd[aeo]s?\s+([A-Z]{1,4}(?:-[A-Z]{2,3})?)\b")
 
+RESULT = re.compile(r"Submetid[ao]s?\s+à\s+votação[^.]*\.")
+# "2062-C" or "110/XVII", but not laws, such as "Decreto-Lei n.º 37-A/2025".
+PROPOSAL = re.compile(r"\b\d+-[A-Z]\d*\b(?!/)|\b\d+/[IVX]+\b")
+# Parts are voted on separately: "n.º 3", "alínea a)", "subalínea ii)", "o corpo do artigo".
+PART = re.compile(r"\bn\.º\s\d+\b(?![/-])|(?<![\w(])(?:[a-z]|[ivx]+)\)|\b[Cc]orpo\b")
+ARTICLE = re.compile(r"\b[Aa]rtigos?\s(\d+\.º(?:-[A-Z]+)?)")
+SAME_ARTICLE = re.compile(r"\bartigo\b(?!\s\d)")
+
 
 def verify(draft: DraftSummary, speeches: list[Speech]) -> Summary:
-    by_id = {speech.id: _plain(speech.text) for speech in speeches}
+    text_by_id = {speech.id: speech.text for speech in speeches}
+    by_id = {speech_id: _plain(text) for speech_id, text in text_by_id.items()}
     removed: list[str] = []
 
     topics = []
@@ -47,7 +57,12 @@ def verify(draft: DraftSummary, speeches: list[Speech]) -> Summary:
     decisions = []
     for decision in draft.decisions:
         vote = read_vote(decision.evidence.quote)
-        if vote and is_quoted(decision.evidence, by_id):
+        said = text_by_id.get(decision.evidence.speech_id, "")
+        if (
+            vote
+            and is_quoted(decision.evidence, by_id)
+            and is_result_of(decision.subject, decision.evidence.quote, said)
+        ):
             decisions.append(
                 VerifiedDecision(subject=decision.subject, evidence=decision.evidence, vote=vote)
             )
@@ -60,6 +75,43 @@ def verify(draft: DraftSummary, speeches: list[Speech]) -> Summary:
 def is_quoted(evidence: Evidence, plain_text_by_id: dict[str, str]) -> bool:
     quote = _plain(evidence.quote)
     return len(quote) >= MIN_QUOTE_CHARS and quote in plain_text_by_id.get(evidence.speech_id, "")
+
+
+def is_result_of(subject: str, quote: str, said: str) -> bool:
+    """Whether what was announced just before the quoted result is what the subject names.
+
+    Votes on different proposals can have the same result sentence, so one match is enough.
+    """
+    return any(_same_vote(subject, announced) for announced in _announcements(quote, said))
+
+
+def _same_vote(subject: str, announced: str) -> bool:
+    proposals = set(PROPOSAL.findall(subject))
+    announced_proposals = set(PROPOSAL.findall(announced))
+    # A subject that leaves out the announced number can't be checked.
+    if bool(proposals) != bool(announced_proposals) or not proposals <= announced_proposals:
+        return False
+    if not _parts(subject) <= _parts(announced):
+        return False
+    # "Do mesmo artigo" doesn't say which one, so there is nothing to compare.
+    return bool(SAME_ARTICLE.search(announced)) or (
+        set(ARTICLE.findall(subject)) <= set(ARTICLE.findall(announced))
+    )
+
+
+def _parts(text: str) -> set[str]:
+    return {part.lower() for part in PART.findall(text)}
+
+
+def _announcements(quote: str, said: str) -> list[str]:
+    """What was said between the previous result and each place where the quoted one appears."""
+    quote, found, start = _plain(quote), [], 0
+    for result in RESULT.finditer(said):
+        sentence = _plain(result[0])
+        if quote in sentence or sentence in quote:
+            found.append(said[start : result.start()])
+        start = result.end()
+    return found
 
 
 def read_vote(sentence: str) -> Vote | None:

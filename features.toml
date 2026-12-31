@@ -28,7 +28,7 @@ text = "Every statement shown has a verbatim quote from the transcript; others a
 verified_by = ["test", "eval"]
 
 [PLN-002.criteria.2]
-text = "Votes are complete, and party positions come from the official vote sentence"
+text = "Votes are complete, each result belongs to the proposal announced before it, and party positions come from the official vote sentence"
 verified_by = ["test", "eval"]
 
 [PLN-002.criteria.3]

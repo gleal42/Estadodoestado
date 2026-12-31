@@ -78,7 +78,10 @@ class Topic(BaseModel):
 
 
 class Decision(BaseModel):
-    subject: str = Field(description="What was voted on, in European Portuguese")
+    subject: str = Field(
+        description="What was voted on, in European Portuguese, with the number of the proposal "
+        "as announced just before the result, such as 'Proposta 2062-C, da IL, ...'"
+    )
     evidence: Evidence = Field(
         description="The official result sentence, such as 'Submetida à votação, foi aprovada, ...'"
     )
