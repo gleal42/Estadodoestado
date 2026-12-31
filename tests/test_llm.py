@@ -95,6 +95,12 @@ def test_an_unfinished_answer_is_never_used(text, finish):
         llm.ask(system="s", user="u", schema=DraftSummary, client=client)
 
 
+def test_token_usage_is_logged(caplog):
+    client, _ = fake_api(json.dumps(DRAFT))
+    llm.ask(system="s", user="u", schema=DraftSummary, client=client)
+    assert f"{llm.SUMMARY_MODEL} answered: 100 tokens in, 20 out" in caplog.messages
+
+
 def test_provider_is_configuration(monkeypatch):
     with pytest.raises(llm.MissingKey):
         llm._client()

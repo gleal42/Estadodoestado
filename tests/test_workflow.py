@@ -138,3 +138,19 @@ async def test_does_not_retry_an_answer_that_would_repeat(temporal, tmp_path):
     with pytest.raises(WorkflowFailureError):
         await run(temporal, Store(tmp_path), Site(), model)
     assert model.calls == 1
+
+
+async def test_each_step_is_logged(temporal, tmp_path, caplog):
+    path = await run(temporal, Store(tmp_path), Site(), Model())
+    said = [r.getMessage() for r in caplog.records if r.name.startswith("estadodoestado.")]
+    assert said == [
+        f"{REF.key}: saved page 1 of 3",
+        f"{REF.key}: 2 of 3 pages still to download",
+        f"{REF.key}: saved page 2 of 3",
+        f"{REF.key}: saved page 3 of 3",
+        f"{REF.key}: split into 3 speeches",
+        "Asking the model to summarise 3 speeches",
+        "Removed for lack of evidence: Má",
+        "Kept 1 statements and 0 votes, removed 1",
+        f"{REF.key}: summary saved in {path}",
+    ]

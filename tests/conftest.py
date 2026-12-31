@@ -1,7 +1,21 @@
+import logging
+
 import mlflow
 import pytest
 
 from estadodoestado import llm, tracing
+
+log = logging.getLogger("tests")
+
+
+def pytest_runtest_logstart(nodeid):
+    """Mark in test.log where each test starts. Errors before PASSED were part of the test."""
+    log.info("===== %s", nodeid)
+
+
+def pytest_runtest_logreport(report):
+    if report.when == "call" or report.failed:
+        log.info("===== %s %s", report.outcome.upper(), report.nodeid)
 
 
 @pytest.fixture(autouse=True)

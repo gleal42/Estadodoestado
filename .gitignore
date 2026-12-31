@@ -8,3 +8,4 @@ mlruns/
 mlartifacts/
 *.db
 eval-report.md
+test.log

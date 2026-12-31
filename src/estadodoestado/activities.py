@@ -4,6 +4,7 @@ Feature: PLN-001
 Feature: PLN-002
 """
 
+import logging
 import time
 
 import httpx
@@ -12,6 +13,8 @@ from temporalio import activity
 from estadodoestado import llm, parsing, source, summary
 from estadodoestado.models import SessionRef
 from estadodoestado.store import Store
+
+log = logging.getLogger(__name__)
 
 
 class Activities:
@@ -37,15 +40,20 @@ class Activities:
             finally:
                 time.sleep(self.pause)
             self.store.save_page(ref, page)
+            log.info("%s: saved page %d of %d", ref.key, number, page.total)
         return page.total
 
     @activity.defn
     def missing_pages(self, ref: SessionRef, total: int) -> list[int]:
-        return [n for n in range(1, total + 1) if self.store.page(ref, n) is None]
+        missing = [n for n in range(1, total + 1) if self.store.page(ref, n) is None]
+        log.info("%s: %d of %d pages still to download", ref.key, len(missing), total)
+        return missing
 
     @activity.defn
     def split_session(self, ref: SessionRef, total: int) -> None:
-        self.store.save_session(ref, parsing.parse_session(self.store.pages(ref, total)))
+        session = parsing.parse_session(self.store.pages(ref, total))
+        self.store.save_session(ref, session)
+        log.info("%s: split into %d speeches", ref.key, len(session.speeches))
 
     @activity.defn
     def draft_summary(self, ref: SessionRef) -> None:
@@ -54,4 +62,6 @@ class Activities:
     @activity.defn
     def check_summary(self, ref: SessionRef) -> str:
         speeches = self.store.session(ref).speeches
-        return str(self.store.save_summary(ref, summary.check(self.store.draft(ref), speeches)))
+        path = self.store.save_summary(ref, summary.check(self.store.draft(ref), speeches))
+        log.info("%s: summary saved in %s", ref.key, path)
+        return str(path)

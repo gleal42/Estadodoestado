@@ -13,6 +13,7 @@ see tracing.py.
 Feature: PLN-002
 """
 
+import logging
 import os
 from dataclasses import dataclass
 from functools import cache
@@ -24,6 +25,8 @@ GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 # The free tier counts requests per model and per day, and allows more on Flash-Lite.
 SUMMARY_MODEL = os.environ.get("SUMMARY_MODEL") or "gemini-3.5-flash-lite"
+
+log = logging.getLogger(__name__)
 
 
 class MissingKey(Exception):
@@ -70,6 +73,13 @@ def ask[T: BaseModel](
     ) as error:
         raise NoUsableAnswer(f"{model}: {error}") from error
 
+    if usage := response.usage:
+        log.info(
+            "%s answered: %d tokens in, %d out",
+            response.model,
+            usage.prompt_tokens,
+            usage.completion_tokens,
+        )
     [choice] = response.choices
     if choice.finish_reason != "stop" or choice.message.parsed is None:
         raise NoUsableAnswer(f"{model} stopped with {choice.finish_reason}")

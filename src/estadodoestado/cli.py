@@ -14,7 +14,7 @@ from temporalio.client import Client
 from temporalio.common import WorkflowIDConflictPolicy
 from temporalio.contrib.pydantic import pydantic_data_converter
 
-from estadodoestado import source, tracing
+from estadodoestado import logs, source, tracing
 from estadodoestado.activities import Activities
 from estadodoestado.models import SessionRef
 from estadodoestado.store import Store
@@ -30,6 +30,7 @@ async def connect() -> Client:
 
 
 async def run_worker() -> None:
+    logs.start()
     tracing.start("plenary-summary")
     client = await connect()
     with ThreadPoolExecutor(max_workers=5) as pool, httpx.Client(timeout=30) as http:

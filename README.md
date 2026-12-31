@@ -40,7 +40,7 @@ To see the model calls: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.d
 
 ## Tests, evals and traceability
 
-- **Tests** (`uv run pytest`) check the code, with a fake model. They run on every pull request.
+- **Tests** (`uv run pytest`) check the code, with a fake model. They run on every pull request. Each run saves its log to `test.log`, which CI keeps as the `test-log` artifact. To see it live, add `-v --log-cli-level=INFO`.
 - **Evals** (`uv run python -m evals.plenary_summary.run`) check the answers of the real model on [short excerpts](evals/plenary_summary/cases), and fail when a score is too low. They run when the prompt, the model code or the evals change.
 - **Traceability** (`uv run python -m tools.traceability`): [features.toml](features.toml) lists each feature and its acceptance criteria. CI fails when a feature has no code, or a criterion has no test or eval.
 

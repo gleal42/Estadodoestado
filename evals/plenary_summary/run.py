@@ -16,7 +16,7 @@ from pathlib import Path
 
 import mlflow
 
-from estadodoestado import llm, tracing
+from estadodoestado import llm, logs, tracing
 from estadodoestado.models import Page
 from estadodoestado.parsing import parse_session
 from estadodoestado.summary import PROMPT_VERSION, summarise
@@ -130,6 +130,7 @@ def _one_line(text: str) -> str:
 
 
 def main() -> int:
+    logs.start()
     tracing.start("plenary-summary-evals")
     outcome = evaluate()
     print(report(outcome))
