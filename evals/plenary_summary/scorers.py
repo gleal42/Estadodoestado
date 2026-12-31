@@ -21,17 +21,25 @@ from evals.covers import covers
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL") or "gemini-3.5-flash-lite"
 # Seconds. MLflow gives up after 300 by default, and the free tier can be slower than that.
 JUDGE_TIMEOUT = 600
-JUDGE_PROMPT = """\
-You check a summary of a parliamentary debate. Judge only what is written below.
+# Two short jobs instead of one: a small model skips and misreads less.
+FACTS_PROMPT = """\
+You check whether a summary of a parliamentary debate states certain key facts. Judge only \
+what is written below.
 
 For each numbered key fact, say whether the summary states it. Different wording is fine; \
 a different speaker, party or figure is not.
 
-For each numbered statement, say whether its quotes by themselves support all of it, \
-including who said it. A speaker's opinion or disputed claim that the summary presents as \
+Give exactly one verdict per number, with a short reason."""
+SUPPORT_PROMPT = """\
+You check statements about a parliamentary debate. Below each one are its speaker and quotes. \
+Judge only what is written below.
+
+For each numbered statement, say whether its quotes, read together, support all of it, \
+including who said it. A speaker's opinion or disputed claim that the statement presents as \
 plain fact is not supported.
 
-Give exactly one verdict per number, with a short reason."""
+Give exactly one verdict per number. In the reason, go through the parts of the statement and \
+name the quote that supports each, or the part that no quote supports. Then decide."""
 
 
 log = logging.getLogger("estadodoestado.evals")
@@ -48,8 +56,7 @@ class Verdict(BaseModel):
 
 
 class Judgement(BaseModel):
-    key_facts: list[Verdict]
-    statements: list[Verdict]
+    verdicts: list[Verdict]
 
 
 @covers("PLN-002.1")
@@ -92,30 +99,32 @@ def make_judge(ask: Callable = llm.ask):
         if not facts:  # a case that is only about votes
             return []
         statements = [s for topic in summary.topics for s in topic.statements]
-        judged = _numbered(
+        quoted = _numbered(
             s.text + "".join(f"\n   {speakers[e.speech_id]}: «{e.quote}»" for e in s.evidence)
             for s in statements
         )
-        lines = [f"Key facts ({len(facts)}):", *_numbered(facts), ""]
-        lines += [f"Statements in the summary ({len(statements)}):", *judged]
-
-        def verdicts() -> list[Feedback]:
-            answer = ask(
-                system=JUDGE_PROMPT, user="\n".join(lines), schema=Judgement, model=JUDGE_MODEL
-            )
-            return [
-                _feedback("key_facts", answer.value.key_facts, _numbered(facts), answer.model),
-                _feedback("supported", answer.value.statements, judged, answer.model),
-            ]
-
-        try:
-            return verdicts()
-        except IncompleteJudgement as error:
-            # Only an unusable list is asked for again, never a low score.
-            log.warning("Asking the judge again: %s", error)
-            return verdicts()
+        summary_text = ["", "Summary:", *(f"- {s.text}" for s in statements)]
+        return [
+            _judge(ask, "key_facts", FACTS_PROMPT, _numbered(facts), summary_text),
+            _judge(ask, "supported", SUPPORT_PROMPT, quoted),
+        ]
 
     return judge
+
+
+def _judge(ask: Callable, name: str, prompt: str, items: list[str], context=()) -> Feedback:
+    user = "\n".join([f"{len(items)} items:", *items, *context])
+
+    def verdicts() -> Feedback:
+        answer = ask(system=prompt, user=user, schema=Judgement, model=JUDGE_MODEL)
+        return _feedback(name, answer.value.verdicts, items, answer.model)
+
+    try:
+        return verdicts()
+    except IncompleteJudgement as error:
+        # Only an unusable list is asked for again, never a low score.
+        log.warning("Asking the judge again: %s", error)
+        return verdicts()
 
 
 def _feedback(name: str, verdicts: list[Verdict], items: list[str], model: str) -> Feedback:

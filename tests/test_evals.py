@@ -25,15 +25,9 @@ class Model:
             if self.mistake in ("judge skips once", "judge skips"):
                 if self.mistake == "judge skips once":
                     self.mistake = ""
-                return Answer(Judgement(key_facts=[], statements=[]), "judge")
-            facts, statements = user.split("Statements in the summary")
-            return Answer(
-                Judgement(
-                    key_facts=self.judge(facts, "missing fact"),
-                    statements=self.judge(statements, "unsupported"),
-                ),
-                "judge",
-            )
+                return Answer(Judgement(verdicts=[]), "judge")
+            mistake = "missing fact" if "\nSummary:" in user else "unsupported"
+            return Answer(Judgement(verdicts=self.judge(user, mistake)), "judge")
         if schema is Corrections:
             return Answer(Corrections(quotes=[]), "fake")
         if self.mistake == "crash":
