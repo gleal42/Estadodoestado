@@ -8,6 +8,7 @@ import logging
 import time
 
 import httpx
+import mlflow
 from temporalio import activity
 
 from estadodoestado import llm, parsing, source, summary
@@ -57,16 +58,29 @@ class Activities:
 
     @activity.defn
     def draft_summary(self, ref: SessionRef) -> None:
-        self.store.save_draft(ref, summary.draft(self.store.session(ref).speeches, self.ask))
+        speeches = self.store.session(ref).speeches
+        with _traces_of(ref):
+            draft = summary.draft(speeches, self.ask)
+        self.store.save_draft(ref, draft)
 
     @activity.defn
     def correct_quotes(self, ref: SessionRef) -> None:
         speeches = self.store.session(ref).speeches
-        self.store.save_draft(ref, summary.correct(self.store.draft(ref), speeches, self.ask))
+        with _traces_of(ref):
+            draft = summary.correct(self.store.draft(ref), speeches, self.ask)
+        self.store.save_draft(ref, draft)
 
     @activity.defn
     def check_summary(self, ref: SessionRef) -> str:
         speeches = self.store.session(ref).speeches
-        path = self.store.save_summary(ref, summary.check(self.store.draft(ref), speeches))
+        with _traces_of(ref):
+            checked = summary.check(self.store.draft(ref), speeches)
+        path = self.store.save_summary(ref, checked)
         log.info("%s: summary saved in %s", ref.key, path)
         return str(path)
+
+
+def _traces_of(ref: SessionRef):
+    """Group the steps in MLflow by plenary session. Each step has a trace of its own,
+    because Temporal may run them hours apart, or in different processes."""
+    return mlflow.tracing.context(session_id=ref.key)

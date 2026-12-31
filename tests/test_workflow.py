@@ -9,6 +9,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
+import mlflow
 import pytest
 from temporalio.client import WorkflowFailureError
 from temporalio.contrib.pydantic import pydantic_data_converter
@@ -164,6 +165,22 @@ async def test_does_not_retry_an_answer_that_would_repeat(temporal, tmp_path):
     with pytest.raises(WorkflowFailureError):
         await run(temporal, Store(tmp_path), Site(), model)
     assert model.calls == 1
+
+
+@pytest.mark.covers("PLN-002.4")
+async def test_the_steps_are_grouped_by_session_in_mlflow(temporal, tmp_path):
+    before = {trace.info.trace_id for trace in _traces_of_session()}
+    await run(temporal, Store(tmp_path), Site(), Model())
+    new = [trace for trace in _traces_of_session() if trace.info.trace_id not in before]
+    names = sorted(trace.data.spans[0].name for trace in new)
+    assert names == ["check_summary", "correct_quotes", "draft_summary"]
+
+
+def _traces_of_session() -> list:
+    mlflow.flush_trace_async_logging()
+    return mlflow.search_traces(
+        filter_string=f"metadata.`mlflow.trace.session` = '{REF.key}'", return_type="list"
+    )
 
 
 async def test_each_step_is_logged(temporal, tmp_path, caplog):

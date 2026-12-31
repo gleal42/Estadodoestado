@@ -36,5 +36,5 @@ text = "The summary covers the key facts, and its quotes support what it says"
 verified_by = ["eval"]
 
 [PLN-002.criteria.4]
-text = "Each model call is traced in MLflow with its model, prompt version and token usage"
+text = "Each model call is traced in MLflow with its model, prompt version and token usage, and grouped by plenary session"
 verified_by = ["test"]
