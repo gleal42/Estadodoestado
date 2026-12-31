@@ -17,6 +17,8 @@ from evals.covers import covers
 
 # A stronger model than the one it judges. It also has a free daily limit of its own.
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL") or "gemini-3.8-flash"
+# Seconds. MLflow gives up after 300 by default, and the free tier can be slower than that.
+JUDGE_TIMEOUT = 600
 JUDGE_PROMPT = """\
 You check a summary of a parliamentary debate. Judge only what is written below.
 
@@ -73,7 +75,7 @@ def votes(outputs, expectations) -> float:
 
 def make_judge(ask: Callable = llm.ask):
     @covers("PLN-002.3")
-    @scorer(name="judge")
+    @scorer(name="judge", timeout=JUDGE_TIMEOUT)
     def judge(outputs, expectations) -> list[Feedback]:
         summary = Summary.model_validate(outputs["summary"])
         speakers = outputs["speakers"]

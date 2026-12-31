@@ -112,3 +112,14 @@ def test_provider_is_configuration(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "other-key")
     assert llm._client().base_url == "https://openrouter.ai/api/v1/"
     assert llm._client().api_key == "other-key"
+
+
+def test_a_refused_call_is_logged_before_the_retry(caplog):
+    replies = [httpx2.Response(503, headers={"retry-after": "0"}), httpx2.Response(200, json={})]
+    http = openai.DefaultHttpxClient(
+        transport=httpx2.MockTransport(lambda request: replies.pop(0)),
+        event_hooks={"response": [llm.log_refusal]},
+    )
+    client = openai.OpenAI(api_key="test", http_client=http, max_retries=1)
+    client.models.list()
+    assert "answered 503 (retry after: 0)" in caplog.text

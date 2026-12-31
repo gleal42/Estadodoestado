@@ -49,7 +49,15 @@ def _client() -> openai.OpenAI:
     if not key:
         raise MissingKey("set GEMINI_API_KEY; get one at https://aistudio.google.com/apikey")
     url = os.environ.get("LLM_BASE_URL") or GEMINI
-    return openai.OpenAI(api_key=key, base_url=url, timeout=600, max_retries=5)
+    http = openai.DefaultHttpxClient(event_hooks={"response": [log_refusal]})
+    return openai.OpenAI(api_key=key, base_url=url, timeout=600, max_retries=5, http_client=http)
+
+
+def log_refusal(response) -> None:
+    """Show the errors that the SDK retries, which otherwise only look like a slow model."""
+    if response.is_error:
+        wait = response.headers.get("retry-after", "not given")
+        log.warning("The model API answered %d (retry after: %s)", response.status_code, wait)
 
 
 def ask[T: BaseModel](
