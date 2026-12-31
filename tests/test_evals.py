@@ -22,7 +22,11 @@ class Model:
         if schema is Judgement:
             if self.mistake == "judge crash":
                 raise RuntimeError("judge down")
-            facts, statements = user.split("Statements in the summary:")
+            if self.mistake in ("judge skips once", "judge skips"):
+                if self.mistake == "judge skips once":
+                    self.mistake = ""
+                return Answer(Judgement(key_facts=[], statements=[]), "judge")
+            facts, statements = user.split("Statements in the summary")
             return Answer(
                 Judgement(
                     key_facts=self.judge(facts, "missing fact"),
@@ -78,12 +82,22 @@ def test_good_answers_pass():
         ("missing fact", "key_facts is"),
         ("unsupported", "supported is"),
         ("crash", "no summary, RuntimeError('network down')"),
+        ("judge skips", "no score for key_facts, key_facts has 5 items, but the judge gave []"),
         ("judge crash", "no score for supported, judge down"),
     ],
 )
 def test_each_kind_of_mistake_fails(mistake, problem):
     problems = evaluate(Model(mistake)).problems
     assert any(problem in p for p in problems), problems
+
+
+def test_the_judge_is_asked_again_when_it_skips_items():
+    assert evaluate(Model("judge skips once")).problems == []
+
+
+def test_a_failed_statement_is_shown_with_its_quote():
+    notes = evaluate(Model("unsupported")).notes
+    assert any("1. x\n   " in note and "«" in note and "❌" in note for note in notes), notes
 
 
 @pytest.mark.parametrize("path", sorted(CASES.glob("*.toml")), ids=lambda path: path.stem)

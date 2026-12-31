@@ -4,6 +4,7 @@ Code scores whatever code can decide. A model judges the rest: whether the key
 facts are there, and whether each quote really supports its statement.
 """
 
+import logging
 import os
 from collections.abc import Callable
 
@@ -30,7 +31,14 @@ For each numbered statement, say whether its quotes by themselves support all of
 including who said it. A speaker's opinion or disputed claim that the summary presents as \
 plain fact is not supported.
 
-Give one verdict per number, with a short reason."""
+Give exactly one verdict per number, with a short reason."""
+
+
+log = logging.getLogger("estadodoestado.evals")
+
+
+class IncompleteJudgement(Exception):
+    """The judge skipped, repeated or invented an item."""
 
 
 class Verdict(BaseModel):
@@ -84,27 +92,38 @@ def make_judge(ask: Callable = llm.ask):
         if not facts:  # a case that is only about votes
             return []
         statements = [s for topic in summary.topics for s in topic.statements]
-        lines = ["Key facts:", *_numbered(facts), "", "Statements in the summary:"]
-        lines += _numbered(
+        judged = _numbered(
             s.text + "".join(f"\n   {speakers[e.speech_id]}: «{e.quote}»" for e in s.evidence)
             for s in statements
         )
-        answer = ask(
-            system=JUDGE_PROMPT, user="\n".join(lines), schema=Judgement, model=JUDGE_MODEL
-        )
-        verdicts: Judgement = answer.value
-        return [
-            _feedback("key_facts", verdicts.key_facts, len(facts), answer.model),
-            _feedback("supported", verdicts.statements, len(statements), answer.model),
-        ]
+        lines = [f"Key facts ({len(facts)}):", *_numbered(facts), ""]
+        lines += [f"Statements in the summary ({len(statements)}):", *judged]
+
+        def verdicts() -> list[Feedback]:
+            answer = ask(
+                system=JUDGE_PROMPT, user="\n".join(lines), schema=Judgement, model=JUDGE_MODEL
+            )
+            return [
+                _feedback("key_facts", answer.value.key_facts, _numbered(facts), answer.model),
+                _feedback("supported", answer.value.statements, judged, answer.model),
+            ]
+
+        try:
+            return verdicts()
+        except IncompleteJudgement as error:
+            # Only an unusable list is asked for again, never a low score.
+            log.warning("Asking the judge again: %s", error)
+            return verdicts()
 
     return judge
 
 
-def _feedback(name: str, verdicts: list[Verdict], expected: int, model: str) -> Feedback:
-    if sorted(v.number for v in verdicts) != list(range(1, expected + 1)):
-        raise ValueError(f"the judge skipped or invented items in {name}")
-    failed = [f"{v.number}: {v.reason}" for v in verdicts if not v.passed]
+def _feedback(name: str, verdicts: list[Verdict], items: list[str], model: str) -> Feedback:
+    numbers, expected = sorted(v.number for v in verdicts), len(items)
+    if numbers != list(range(1, expected + 1)):
+        raise IncompleteJudgement(f"{name} has {expected} items, but the judge gave {numbers}")
+    # With the item itself, so that a person can check the judge.
+    failed = [f"{items[v.number - 1]} ❌ {v.reason}" for v in verdicts if not v.passed]
     return Feedback(
         name=name,
         value=1 - len(failed) / expected if expected else 0.0,
