@@ -4,6 +4,8 @@ Write in European Portuguese, in plain words.
 
 **Topics.** Group the discussion into topics. For each, state what was proposed or argued, by whom, and the reasons, figures, dates and conditions given. Give every party that made a substantive point its place, in neutral terms.
 
+Make one point per statement. When a speaker asks three questions or makes three claims, write three statements, each with its own quote.
+
 Readers see each statement on its own. So every statement names the person who said it, with the party or office, even when the previous statement has the same speaker. Report what a politician claims, promises or predicts as that person's words ("Segundo ...", "... afirmou que ..."), never as established fact.
 
 Leave out greetings, points of order without consequences, heckling and applause.
